@@ -1,0 +1,1485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Learning Tracker</title>
+
+<!-- PWA -->
+<link rel="manifest" href="manifest.json" />
+<meta name="theme-color" content="#1a1612" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Learning Tracker" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<link rel="icon" type="image/png" href="icon-192.png" />
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600&family=Frank+Ruhl+Libre:wght@300;400;500;700&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink: #1a1612;
+    --paper: #f4ede0;
+    --paper-deep: #ebe1cd;
+    --rule: #2b2520;
+    --accent: #8b2c1e;
+    --accent-soft: #c4634f;
+    --gold: #a8893a;
+    --muted: #6b5d4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
+    padding-top: env(safe-area-inset-top);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(139,44,30,0.04) 0%, transparent 40%),
+      radial-gradient(circle at 85% 80%, rgba(168,137,58,0.05) 0%, transparent 50%);
+    pointer-events: none; z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1; mix-blend-mode: multiply;
+  }
+
+  .wrap {
+    position: relative; z-index: 2;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 32px 20px 60px;
+  }
+  @media (min-width: 720px) {
+    .wrap { padding: 56px 32px 80px; }
+  }
+
+  header {
+    border-top: 3px double var(--rule);
+    border-bottom: 1px solid var(--rule);
+    padding: 20px 0 16px;
+    margin-bottom: 32px;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .masthead {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-weight: 700;
+    font-size: clamp(24px, 6vw, 44px);
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .meta {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.18em;
+    color: var(--muted);
+  }
+
+  .panel {
+    background: var(--paper-deep);
+    border: 1px solid var(--rule);
+    padding: 20px;
+    margin-bottom: 24px;
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  @media (min-width: 720px) {
+    .panel { padding: 32px; box-shadow: 6px 6px 0 var(--ink); margin-bottom: 32px; }
+  }
+
+  .panel-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--ink);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  /* Settings button in the panel header */
+  .settings-btn {
+    background: transparent;
+    border: 1px solid var(--rule);
+    padding: 6px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink);
+    cursor: pointer;
+    border-radius: 0;
+    -webkit-tap-highlight-color: transparent;
+    white-space: nowrap;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    z-index: 1;
+    background: var(--paper-deep);
+  }
+  .settings-btn:active, .settings-btn:hover { background: var(--ink); color: var(--paper); }
+
+  /* Main panel "today's progress" layout */
+  /* Today's progress: single inline row.
+     "[input] so far of goal [value]" */
+  .actual-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 10px;
+    line-height: 1.4;
+  }
+  /* Visually hidden but still announced by screen readers */
+  .sr-only {
+    position: absolute;
+    width: 1px; height: 1px;
+    padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0,0,0,0);
+    white-space: nowrap; border: 0;
+  }
+  .inline-input {
+    flex: 0 0 auto;
+    width: 5em;             /* generous for 2–4 digits + decimal */
+    font-size: 20px;
+    font-family: 'Frank Ruhl Libre', serif;
+    text-align: center;
+    padding: 6px 8px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    color: var(--ink);
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 0;
+    outline: none;
+  }
+  .inline-input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(139,44,30,0.15);
+  }
+  .inline-mid {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .inline-goal {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    color: var(--ink);
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .inline-goal.empty {
+    font-style: italic;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Modal overlay */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(26, 22, 18, 0.6);
+    z-index: 1000;
+    display: none;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 24px 16px;
+    overflow-y: auto;
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+  }
+  .modal-backdrop.show {
+    display: flex;
+    animation: fadeIn 0.2s ease-out;
+  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .modal {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    box-shadow: 6px 6px 0 var(--ink);
+    max-width: 480px;
+    width: 100%;
+    margin: auto 0;
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - 48px);
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .modal-header h2 {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 20px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    margin: 0;
+  }
+  .modal-close {
+    background: transparent;
+    border: none;
+    color: var(--paper-deep);
+    font-size: 28px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 4px;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .modal-close:hover, .modal-close:active { color: var(--gold); }
+
+  .modal-body {
+    padding: 20px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .modal-section { margin-bottom: 20px; }
+  .modal-section:last-child { margin-bottom: 0; }
+  .modal-section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    text-transform: uppercase;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+    opacity: 0.6;
+  }
+  .field.full-width { grid-column: 1 / -1; }
+  .input-row:has(.full-width) { grid-template-columns: 1fr; }
+
+  .modal-footer {
+    padding: 14px 20px;
+    border-top: 1px solid var(--rule);
+    background: var(--paper-deep);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .modal-done {
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    padding: 10px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .modal-done:active, .modal-done:hover { background: var(--accent); }
+
+  .input-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .field select, .field input {
+    width: 100%;
+    padding: 12px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--rule);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+    border-radius: 0;
+  }
+  .field select:focus, .field input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(139,44,30,0.15);
+  }
+
+  .quick-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+  }
+  .chip {
+    background: transparent;
+    border: 1px solid var(--rule);
+    padding: 8px 12px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .chip:active, .chip:hover { background: var(--ink); color: var(--paper); }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+  }
+
+  .anchor {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 20px 16px;
+    border-bottom: 1px solid var(--rule);
+    background: var(--ink);
+    color: var(--paper);
+    position: relative;
+  }
+  @media (min-width: 720px) {
+    .anchor { padding: 28px 24px; }
+  }
+  .anchor .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .anchor .he-date {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(22px, 6vw, 38px);
+    direction: rtl;
+    unicode-bidi: isolate;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .anchor .en-date {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(13px, 3.5vw, 16px);
+    font-style: italic;
+    color: var(--paper-deep);
+  }
+  .anchor .summary {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(244,237,224,0.15);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(13px, 3.6vw, 16px);
+    line-height: 1.45;
+    color: var(--paper-deep);
+  }
+  .anchor .summary.warn {
+    color: var(--accent-soft);
+  }
+  .anchor .summary .num {
+    font-weight: 600;
+    color: var(--paper);
+  }
+  .anchor .summary.warn .num {
+    color: var(--accent-soft);
+  }
+  .anchor .summary .pace-state {
+    display: block;
+    margin-top: 4px;
+    font-style: italic;
+    font-size: clamp(12px, 3.2vw, 14px);
+  }
+
+  .side {
+    padding: 18px 12px;
+    text-align: center;
+    position: relative;
+  }
+  .side.past { border-right: 1px solid var(--rule); }
+  @media (min-width: 720px) {
+    .side { padding: 28px 24px; }
+  }
+
+  .side .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 10px;
+  }
+  @media (min-width: 720px) {
+    .side .tag { font-size: 10px; letter-spacing: 0.25em; margin-bottom: 12px; }
+  }
+  .side .he-mini {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(15px, 4.2vw, 22px);
+    direction: rtl;
+    unicode-bidi: isolate;
+    margin-bottom: 2px;
+    line-height: 1.15;
+  }
+  .side .en-mini {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(11px, 3vw, 14px);
+    color: var(--muted);
+    margin-bottom: 14px;
+    line-height: 1.25;
+  }
+  @media (min-width: 720px) {
+    .side .en-mini { margin-bottom: 18px; }
+  }
+  .weeks-num {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(36px, 11vw, 84px);
+    font-weight: 300;
+    line-height: 1;
+    color: var(--accent);
+    letter-spacing: -0.04em;
+  }
+  .weeks-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--ink);
+    margin-top: 6px;
+  }
+  @media (min-width: 720px) {
+    .weeks-label { font-size: 10px; letter-spacing: 0.3em; margin-top: 8px; }
+  }
+  .weeks-detail {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(11px, 3vw, 13px);
+    color: var(--muted);
+    margin-top: 6px;
+    line-height: 1.3;
+  }
+
+  /* Pace block: secondary number showing units (weeks × multiplier) */
+  .pace {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--rule);
+  }
+  .pace-num {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(24px, 7vw, 40px);
+    font-weight: 400;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: -0.02em;
+  }
+  .pace-unit {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(13px, 3.5vw, 16px);
+    color: var(--ink);
+    margin-left: 4px;
+  }
+  .pace-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  @media (min-width: 720px) {
+    .pace-label { font-size: 10px; letter-spacing: 0.25em; }
+  }
+
+  /* Expected completion date — two-line variant of pace block */
+  .pace.expected .expected-he {
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: clamp(18px, 5vw, 24px);
+    direction: rtl;
+    unicode-bidi: isolate;
+    line-height: 1.15;
+    color: var(--ink);
+  }
+  .pace.expected .expected-en {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: clamp(12px, 3.2vw, 14px);
+    color: var(--muted);
+    margin-top: 2px;
+    line-height: 1.2;
+  }
+  /* When expected completion is past the deadline, paint the block red */
+  .pace.expected .pace-label[data-warn], .pace.expected[data-warn] .pace-label {
+    color: var(--accent);
+  }
+  .pace.expected[data-warn] .expected-he,
+  .pace.expected[data-warn] .expected-en {
+    color: var(--accent);
+  }
+
+  .arc {
+    grid-column: 1 / -1;
+    padding: 16px;
+    border-top: 1px solid var(--rule);
+    background: var(--paper-deep);
+  }
+  @media (min-width: 720px) {
+    .arc { padding: 24px; }
+  }
+  .arc-meta {
+    display: flex; justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 14px;
+    gap: 6px;
+  }
+  @media (min-width: 720px) {
+    .arc-meta { font-size: 9px; letter-spacing: 0.18em; gap: 8px; }
+  }
+  .arc-bar {
+    height: 16px;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    position: relative;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+  }
+  .arc-row {
+    height: 50%;
+    position: relative;
+    overflow: hidden;
+  }
+  .arc-row.time { border-bottom: 1px solid var(--rule); }
+  .arc-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--gold));
+    width: 0%;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .arc-fill.progress {
+    background: var(--ink);
+  }
+  .arc-fill.progress.ahead { background: var(--gold); }
+  .arc-fill.progress.behind { background: var(--accent); }
+  .arc-marker {
+    position: absolute;
+    top: -4px; bottom: -4px;
+    width: 2px;
+    background: var(--ink);
+    transition: left 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 2;
+  }
+  .arc-marker::after {
+    content: 'TODAY';
+    position: absolute;
+    top: -16px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.2em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  /* Expected completion marker — dashed accent line with label BELOW the bar */
+  .arc-marker.expected {
+    background: transparent;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--accent) 0,
+      var(--accent) 3px,
+      transparent 3px,
+      transparent 6px
+    );
+    z-index: 1;
+  }
+  .arc-marker.expected::after {
+    content: 'EXPECTED';
+    top: auto;
+    bottom: -18px;
+    color: var(--accent);
+  }
+  /* When expected is at/past the cycle end, nudge the label so it doesn't
+     bleed off the right edge */
+  .arc-marker.expected.off {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      var(--accent) 0,
+      var(--accent) 2px,
+      transparent 2px,
+      transparent 4px
+    );
+  }
+  .arc-marker.expected.off::after {
+    left: auto;
+    right: 0;
+    transform: none;
+    content: 'EXPECTED →';
+  }
+  .arc-legend {
+    display: flex;
+    justify-content: center;
+    gap: 18px;
+    margin-top: 22px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+  .arc-legend .swatch {
+    display: inline-block;
+    width: 12px; height: 6px;
+    vertical-align: middle;
+    margin-right: 6px;
+    border: 1px solid var(--rule);
+  }
+  .arc-legend .swatch.time { background: linear-gradient(90deg, var(--accent), var(--gold)); }
+  .arc-legend .swatch.progress { background: var(--ink); }
+  .arc-legend .swatch.progress.ahead { background: var(--gold); }
+  .arc-legend .swatch.progress.behind { background: var(--accent); }
+  .arc-legend .swatch.expected {
+    background: transparent;
+    background-image: repeating-linear-gradient(
+      to right,
+      var(--accent) 0,
+      var(--accent) 2px,
+      transparent 2px,
+      transparent 4px
+    );
+    border-color: var(--accent);
+  }
+
+  .ornament {
+    text-align: center;
+    margin: 20px 0 8px;
+    color: var(--gold);
+    font-family: 'Frank Ruhl Libre', serif;
+    font-size: 18px;
+    letter-spacing: 1em;
+    padding-left: 1em;
+  }
+
+  .footnote {
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 13px;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 12px;
+  }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  .install-banner {
+    position: fixed;
+    bottom: 16px; left: 16px; right: 16px;
+    background: var(--ink);
+    color: var(--paper);
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    z-index: 100;
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 4px 4px 0 var(--accent);
+  }
+  .install-banner.show { display: flex; }
+  .install-banner button {
+    background: var(--gold); color: var(--ink);
+    border: none; padding: 8px 14px;
+    font-family: inherit; font-size: 10px;
+    letter-spacing: 0.15em; text-transform: uppercase;
+    cursor: pointer;
+  }
+  .install-banner .dismiss {
+    background: transparent; color: var(--paper-deep);
+    padding: 8px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="masthead">
+      Learning Tracker
+    </div>
+    <div class="meta" id="todayMeta">—</div>
+  </header>
+
+  <section id="output"></section>
+
+  <section class="panel main-panel">
+    <div class="panel-title">
+      <span>Today's progress</span>
+      <button type="button" class="settings-btn" id="settingsBtn" aria-label="Open settings">⚙ Settings</button>
+    </div>
+    <div class="actual-row">
+      <label for="actual" class="sr-only">Completed so far</label>
+      <input type="number" id="actual" inputmode="decimal" min="0" step="any" placeholder="0" class="inline-input" />
+      <span class="inline-mid">so far of goal</span>
+      <span class="inline-goal" id="goalContextValue">—</span>
+    </div>
+  </section>
+
+  <!-- Settings modal overlay -->
+  <div class="modal-backdrop" id="settingsModal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <h2 id="settingsTitle">Settings</h2>
+        <button type="button" class="modal-close" id="settingsClose" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-section">
+          <div class="modal-section-title">Target date</div>
+          <div class="input-row">
+            <div class="field">
+              <label for="day">Day · יום</label>
+              <select id="day"></select>
+            </div>
+            <div class="field">
+              <label for="month">Month · חודש</label>
+              <select id="month"></select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">Pace & goal</div>
+          <div class="input-row">
+            <div class="field">
+              <label for="multiplier">Per week</label>
+              <input type="number" id="multiplier" inputmode="decimal" min="0" step="0.5" />
+            </div>
+            <div class="field">
+              <label for="unit">Unit</label>
+              <input type="text" id="unit" placeholder="dapim, pages…" maxlength="20" />
+            </div>
+          </div>
+          <div class="input-row">
+            <div class="field full-width">
+              <label for="goal">Goal (total amount)</label>
+              <input type="number" id="goal" inputmode="decimal" min="0" step="any" placeholder="total amount" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="modal-done" id="settingsDone">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="ornament">✦ ✦ ✦</div>
+  <div class="footnote">Tap Settings to configure your target date, weekly pace, and goal. Enter what you've completed in the Actual field above to track progress.</div>
+</div>
+
+<div class="install-banner" id="installBanner">
+  <span>Add to home screen for quick access</span>
+  <div>
+    <button id="installBtn">Install</button>
+    <button class="dismiss" id="dismissBtn">×</button>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+   Hebrew Calendar Math — self-contained, no external dependencies
+   Standard arithmetic algorithms for the fixed Hebrew calendar
+   (after Dershowitz/Reingold, "Calendrical Calculations").
+   ===================================================================== */
+
+const HebCal = (() => {
+  const TISHREI = 7, CHESHVAN = 8, KISLEV = 9, TEVET = 10,
+        ADAR = 12, ADAR_II = 13, NISAN = 1, IYYAR = 2,
+        TAMMUZ = 4, ELUL = 6;
+
+  function isHebLeapYear(y) {
+    return (((7 * y) + 1) % 19) < 7;
+  }
+  function monthsInHebYear(y) {
+    return isHebLeapYear(y) ? 13 : 12;
+  }
+
+  function elapsedMonths(y) {
+    return (235 * Math.floor((y - 1) / 19)) +
+           (12 * ((y - 1) % 19)) +
+           Math.floor((7 * ((y - 1) % 19) + 1) / 19);
+  }
+
+  function elapsedDays(y) {
+    const monthsElapsed = elapsedMonths(y);
+    const partsElapsed = 204 + 793 * (monthsElapsed % 1080);
+    const hoursElapsed =
+        5 + 12 * monthsElapsed +
+        793 * Math.floor(monthsElapsed / 1080) +
+        Math.floor(partsElapsed / 1080);
+    const conjDay = 1 + 29 * monthsElapsed + Math.floor(hoursElapsed / 24);
+    const conjParts = 1080 * (hoursElapsed % 24) + (partsElapsed % 1080);
+
+    let altDay;
+    if (conjParts >= 19440 ||
+        ((conjDay % 7) === 2 && conjParts >= 9924 && !isHebLeapYear(y)) ||
+        ((conjDay % 7) === 1 && conjParts >= 16789 && isHebLeapYear(y - 1))) {
+      altDay = conjDay + 1;
+    } else {
+      altDay = conjDay;
+    }
+    if (((altDay % 7) === 0) || ((altDay % 7) === 3) || ((altDay % 7) === 5)) {
+      altDay += 1;
+    }
+    return altDay;
+  }
+
+  function daysInHebYear(y) { return elapsedDays(y + 1) - elapsedDays(y); }
+  function longCheshvan(y)  { return (daysInHebYear(y) % 10) === 5; }
+  function shortKislev(y)   { return (daysInHebYear(y) % 10) === 3; }
+
+  function daysInHebMonth(month, year) {
+    if (month === IYYAR || month === TAMMUZ || month === ELUL ||
+        month === TEVET || month === ADAR_II ||
+        (month === ADAR && !isHebLeapYear(year)) ||
+        (month === CHESHVAN && !longCheshvan(year)) ||
+        (month === KISLEV && shortKislev(year))) {
+      return 29;
+    }
+    return 30;
+  }
+
+  function hebToAbs(year, month, day) {
+    let sum = day;
+    if (month < TISHREI) {
+      for (let m = TISHREI; m <= monthsInHebYear(year); m++) sum += daysInHebMonth(m, year);
+      for (let m = NISAN; m < month; m++) sum += daysInHebMonth(m, year);
+    } else {
+      for (let m = TISHREI; m < month; m++) sum += daysInHebMonth(m, year);
+    }
+    sum += elapsedDays(year) - 1373429;
+    return sum;
+  }
+
+  function absToHeb(absDay) {
+    let year = Math.floor((absDay + 1373429) / 366);
+    while (absDay >= hebToAbs(year + 1, TISHREI, 1)) year++;
+    let month = (absDay < hebToAbs(year, NISAN, 1)) ? TISHREI : NISAN;
+    while (absDay > hebToAbs(year, month, daysInHebMonth(month, year))) month++;
+    const day = absDay - hebToAbs(year, month, 1) + 1;
+    return { year, month, day };
+  }
+
+  function isGregLeap(y) {
+    return (y % 4 === 0) && ((y % 100 !== 0) || (y % 400 === 0));
+  }
+  function gregDaysInMonth(month, year) {
+    if (month === 2) return isGregLeap(year) ? 29 : 28;
+    return [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+  }
+  function gregToAbs(year, month, day) {
+    const y = year - 1;
+    return day +
+      Math.floor((367 * month - 362) / 12) +
+      (month <= 2 ? 0 : (isGregLeap(year) ? -1 : -2)) +
+      365 * y +
+      Math.floor(y / 4) - Math.floor(y / 100) + Math.floor(y / 400);
+  }
+  function absToGreg(absDay) {
+    let year = Math.floor(absDay / 366);
+    while (absDay >= gregToAbs(year + 1, 1, 1)) year++;
+    let month = 1;
+    while (absDay > gregToAbs(year, month, gregDaysInMonth(month, year))) month++;
+    const day = absDay - gregToAbs(year, month, 1) + 1;
+    return { year, month, day };
+  }
+
+  // Hebrew month names
+  const MONTH_NAMES = {
+    1: 'ניסן', 2: 'אייר', 3: 'סיון', 4: 'תמוז', 5: 'אב', 6: 'אלול',
+    7: 'תשרי', 8: 'חשון', 9: 'כסלו', 10: 'טבת', 11: 'שבט',
+    12: 'אדר', 13: 'אדר ב׳'
+  };
+  function monthName(m, year) {
+    if (m === 12 && isHebLeapYear(year)) return 'אדר א׳';
+    return MONTH_NAMES[m];
+  }
+
+  // Gematriya rendering for day numbers (1–30) and short year forms
+  const HUNDREDS = ['', 'ק', 'ר', 'ש', 'ת'];
+  const TENS     = ['', 'י', 'כ', 'ל', 'מ', 'נ', 'ס', 'ע', 'פ', 'צ'];
+  const ONES     = ['', 'א', 'ב', 'ג', 'ד', 'ה', 'ו', 'ז', 'ח', 'ט'];
+
+  function num2heb(n) {
+    if (n <= 0) return '';
+    let result = '';
+    let h = Math.floor(n / 100);
+    const rem = n % 100;
+    // Hundreds: ק(100), ר(200), ש(300), ת(400). Combine with ת for 500–900.
+    while (h >= 5) { result += 'ת'; h -= 4; }
+    result += HUNDREDS[h] || '';
+
+    if (rem === 15) { result += 'טו'; }
+    else if (rem === 16) { result += 'טז'; }
+    else {
+      result += TENS[Math.floor(rem / 10)];
+      result += ONES[rem % 10];
+    }
+    return insertGershayim(result);
+  }
+  function insertGershayim(s) {
+    if (s.length === 0) return s;
+    if (s.length === 1) return s + '׳';
+    return s.slice(0, -1) + '״' + s.slice(-1);
+  }
+
+  class HDate {
+    constructor(dayOrDate, month, year) {
+      if (dayOrDate instanceof Date) {
+        const abs = gregToAbs(dayOrDate.getFullYear(), dayOrDate.getMonth() + 1, dayOrDate.getDate());
+        const h = absToHeb(abs);
+        this.year = h.year; this.month = h.month; this.day = h.day;
+        this._abs = abs;
+      } else {
+        this.day = dayOrDate; this.month = month; this.year = year;
+        this._abs = hebToAbs(year, month, dayOrDate);
+      }
+    }
+    getDate()      { return this.day; }
+    getMonth()     { return this.month; }
+    getFullYear()  { return this.year; }
+    greg() {
+      const g = absToGreg(this._abs);
+      return new Date(g.year, g.month - 1, g.day);
+    }
+    renderGematriya() {
+      return num2heb(this.day) + ' ' + monthName(this.month, this.year) + ' ' + num2heb(this.year % 1000);
+    }
+  }
+  HDate.daysInMonth = daysInHebMonth;
+  HDate.isLeapYear  = isHebLeapYear;
+
+  return { HDate };
+})();
+
+/* =====================================================================
+   UI logic
+   ===================================================================== */
+
+const HDate = HebCal.HDate;
+
+const MONTHS_REGULAR = [
+  { num: 7,  en: 'Tishrei',     he: 'תשרי' },
+  { num: 8,  en: 'Cheshvan',    he: 'חשון' },
+  { num: 9,  en: 'Kislev',      he: 'כסלו' },
+  { num: 10, en: 'Tevet',       he: 'טבת' },
+  { num: 11, en: 'Shevat',      he: 'שבט' },
+  { num: 12, en: 'Adar',        he: 'אדר' },
+  { num: 1,  en: 'Nisan',       he: 'ניסן' },
+  { num: 2,  en: 'Iyyar',       he: 'אייר' },
+  { num: 3,  en: 'Sivan',       he: 'סיון' },
+  { num: 4,  en: 'Tammuz',      he: 'תמוז' },
+  { num: 5,  en: 'Av',          he: 'אב' },
+  { num: 6,  en: 'Elul',        he: 'אלול' },
+];
+
+const dayEl = document.getElementById('day');
+const monthEl = document.getElementById('month');
+const multiplierEl = document.getElementById('multiplier');
+const unitEl = document.getElementById('unit');
+const goalEl = document.getElementById('goal');
+const actualEl = document.getElementById('actual');
+const out = document.getElementById('output');
+const todayMeta = document.getElementById('todayMeta');
+
+for (let i = 1; i <= 30; i++) {
+  const o = document.createElement('option');
+  o.value = i; o.textContent = i;
+  dayEl.appendChild(o);
+}
+MONTHS_REGULAR.forEach(m => {
+  const o = document.createElement('option');
+  o.value = m.num;
+  o.textContent = `${m.en} · ${m.he}`;
+  monthEl.appendChild(o);
+});
+
+const today = new Date();
+const hToday = new HDate(today);
+const todayPickerMonth = (hToday.getMonth() === 13) ? 12 : hToday.getMonth();
+
+// Restore last-used values from localStorage, or fall back to defaults.
+const STORAGE_KEY = 'between-years-last-date';
+let savedDay = hToday.getDate();
+let savedMonth = todayPickerMonth;
+let savedMultiplier = '';
+let savedUnit = '';
+let savedGoal = '';
+let savedActual = '';
+try {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (raw) {
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.day && parsed.month) {
+      savedDay = parsed.day;
+      savedMonth = parsed.month;
+    }
+    if (parsed && typeof parsed.multiplier !== 'undefined') savedMultiplier = parsed.multiplier;
+    if (parsed && typeof parsed.unit !== 'undefined') savedUnit = parsed.unit;
+    if (parsed && typeof parsed.goal !== 'undefined') savedGoal = parsed.goal;
+    if (parsed && typeof parsed.actual !== 'undefined') savedActual = parsed.actual;
+  }
+} catch (e) { /* corrupted storage — just use defaults */ }
+
+dayEl.value = savedDay;
+monthEl.value = savedMonth;
+multiplierEl.value = savedMultiplier;
+unitEl.value = savedUnit;
+goalEl.value = savedGoal;
+actualEl.value = savedActual;
+todayMeta.textContent = `Today · ${hToday.renderGematriya()} · ${today.toDateString()}`;
+
+function saveCurrent() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      day: parseInt(dayEl.value, 10),
+      month: parseInt(monthEl.value, 10),
+      multiplier: multiplierEl.value,
+      unit: unitEl.value,
+      goal: goalEl.value,
+      actual: actualEl.value,
+    }));
+  } catch (e) { /* storage full or disabled — silent */ }
+}
+
+// Build an HDate for a given Hebrew year, handling Adar/leap-year and
+// month-length quirks (e.g. picking 30 in a 29-day month).
+function hdInHebYear(targetMonth, targetDay, hebYear) {
+  let m = targetMonth;
+  if (m === 12 && HDate.isLeapYear(hebYear)) m = 13;
+  const maxDay = HDate.daysInMonth(m, hebYear);
+  return new HDate(Math.min(targetDay, maxDay), m, hebYear);
+}
+
+// Find the most recent occurrence of (month, day) that is <= today,
+// and the next occurrence that is > today. Searches across Hebrew years.
+function findPrevAndNext(targetMonth, targetDay, todayDate) {
+  const todayMs = +todayDate;
+  const hToday = new HDate(todayDate);
+  const hYearNow = hToday.getFullYear();
+
+  let prev = null, next = null;
+  // Search a small window of Hebrew years around today; 2 in either direction
+  // is plenty since the date occurs at most once per Hebrew year.
+  for (let hy = hYearNow - 2; hy <= hYearNow + 2; hy++) {
+    let cand;
+    try { cand = hdInHebYear(targetMonth, targetDay, hy); } catch (e) { continue; }
+    const candMs = +cand.greg();
+    if (candMs <= todayMs) {
+      if (!prev || candMs > +prev.greg()) prev = cand;
+    } else {
+      if (!next || candMs < +next.greg()) next = cand;
+    }
+  }
+  return { prev, next };
+}
+
+function fmtGreg(d) {
+  return d.toLocaleDateString('en-US', { weekday: 'short', year: 'numeric', month: 'long', day: 'numeric' });
+}
+
+// Render a Hebrew day + month in gematriya without a year — for the headline.
+function renderGematriyaDayMonth(day, month) {
+  // Borrow the gematriya rendering from a temporary HDate in the current year.
+  const hYearNow = (new HDate(new Date())).getFullYear();
+  const hd = hdInHebYear(month, day, hYearNow);
+  const full = hd.renderGematriya();
+  // Strip trailing year segment (everything after the second space)
+  const parts = full.split(' ');
+  if (parts.length >= 3) return parts.slice(0, parts.length - 1).join(' ');
+  return full;
+}
+
+function render() {
+  const day = parseInt(dayEl.value, 10);
+  const month = parseInt(monthEl.value, 10);
+  if (!day || !month) {
+    out.innerHTML = '<div class="empty">Select a Hebrew day & month above.</div>';
+    return;
+  }
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  // Prev/next: relative to today.
+  const { prev, next } = findPrevAndNext(month, day, today);
+  const prevG = prev.greg(); prevG.setHours(0,0,0,0);
+  const nextG = next.greg(); nextG.setHours(0,0,0,0);
+
+  const msPerDay = 86400000;
+  const daysSincePrev = Math.floor((today - prevG) / msPerDay);
+  const daysUntilNext = Math.floor((nextG - today) / msPerDay);
+
+  const weeksSince = Math.floor(daysSincePrev / 7);
+  const daysExtraSince = daysSincePrev - (weeksSince * 7);
+  const weeksUntil = Math.floor(daysUntilNext / 7);
+  const daysExtraUntil = daysUntilNext - (weeksUntil * 7);
+
+  const elapsed = today - prevG;
+  const total = nextG - prevG;
+  let pct = total > 0 ? (elapsed / total) * 100 : 0;
+  pct = Math.max(0, Math.min(100, pct));
+
+  const headline = renderGematriyaDayMonth(day, month);
+
+  // Pace tracking: only show if multiplier is a positive number
+  const multRaw = parseFloat(multiplierEl.value);
+  const hasPace = !isNaN(multRaw) && multRaw > 0;
+  const unitLabel = (unitEl.value || '').trim();
+
+  // Format a number for display: integer when whole, 1 decimal otherwise
+  function fmtNum(n) {
+    if (Number.isInteger(n)) return n.toString();
+    return (Math.round(n * 10) / 10).toString();
+  }
+
+  let pacePastBlock = '';
+  let paceFutureBlock = '';
+  // weeksSinceCeil rounds up: even 1 day into a new week counts as that full week.
+  // This is what's used for the "expected by this week" calculation.
+  const weeksSinceCeil = Math.ceil(daysSincePrev / 7);
+  let expected = 0, remainingCapacity = 0;
+  if (hasPace) {
+    expected = weeksSinceCeil * multRaw;
+    remainingCapacity = weeksUntil * multRaw;
+    const unitSuffix = unitLabel ? `<span class="pace-unit">${unitLabel}</span>` : '';
+    pacePastBlock = `
+      <div class="pace">
+        <div><span class="pace-num">${fmtNum(expected)}</span>${unitSuffix}</div>
+        <div class="pace-label">expected by this week</div>
+      </div>`;
+  }
+
+  // Goal/actual subtitle for the Target Date header
+  const goalRaw = parseFloat(goalEl.value);
+  const actualRaw = parseFloat(actualEl.value);
+  const hasGoal = !isNaN(goalRaw) && goalRaw > 0;
+  const hasActual = !isNaN(actualRaw) && actualRaw >= 0;
+
+  // Future panel block — shown when goal and pace are both set.
+  // Either: ✓ goal complete, or the minimum weekly amount needed to finish.
+  let expectedDate = null;       // computed if hasGoal && hasPace && remainder > 0
+  let willMissDeadline = false;
+  if (hasGoal && hasPace) {
+    const actualVal = hasActual ? actualRaw : 0;
+    const remainderForPlan = goalRaw - actualVal;
+    const unitSuffix = unitLabel ? `<span class="pace-unit">${unitLabel}</span>` : '';
+
+    if (remainderForPlan <= 0) {
+      paceFutureBlock = `
+        <div class="pace">
+          <div><span class="pace-num">✓</span></div>
+          <div class="pace-label">goal complete</div>
+        </div>`;
+    } else if (weeksUntil > 0) {
+      // Expected completion date: today + (remainder / multRaw weeks) at current pace.
+      // Convert to days and ceil so we land on a whole calendar date, then build
+      // both the Gregorian and Hebrew representations.
+      const daysNeeded = Math.ceil((remainderForPlan / multRaw) * 7);
+      expectedDate = new Date(today);
+      expectedDate.setDate(expectedDate.getDate() + daysNeeded);
+      const expectedHDate = new HDate(expectedDate);
+      // Will the expected date arrive after the deadline? Flag visually.
+      willMissDeadline = expectedDate > nextG;
+
+      paceFutureBlock = `
+        <div class="pace expected"${willMissDeadline ? ' data-warn' : ''}>
+          <div class="expected-he">${expectedHDate.renderGematriya()}</div>
+          <div class="expected-en">${fmtGreg(expectedDate)}</div>
+          <div class="pace-label">expected completion${willMissDeadline ? ' · past deadline' : ''}</div>
+        </div>`;
+
+      // Min per week (half-unit ceiling) — smallest constant weekly amount
+      // that finishes on time. Rounded UP to nearest 0.5 so it's always sufficient.
+      const minRaw = remainderForPlan / weeksUntil;
+      const minHalf = Math.ceil(minRaw * 2) / 2;
+      paceFutureBlock += `
+        <div class="pace">
+          <div><span class="pace-num">${fmtNum(minHalf)}</span>${unitSuffix}</div>
+          <div class="pace-label">min per week to finish</div>
+        </div>`;
+    }
+  }
+
+  let summaryHTML = '';
+  let summaryWarn = false;
+  if (hasGoal) {
+    const actualVal = hasActual ? actualRaw : 0;
+    const remainder = goalRaw - actualVal;
+    const unitText = unitLabel ? ' ' + unitLabel : '';
+
+    // Pace state: compare actual to this week's expected range.
+    // The week has a range: [weeksSince*mult, weeksSinceCeil*mult].
+    //  - Behind:  actual < beginning of this week (still owe last week or more)
+    //  - On pace: actual is somewhere inside this week's window
+    //  - Ahead:   actual > end of this week (already done with this week's quota)
+    let paceLine = '';
+    if (hasPace && hasActual) {
+      const weekStart = weeksSince * multRaw;
+      const weekEnd = weeksSinceCeil * multRaw;
+      const EPS = 1e-6;
+      if (actualRaw < weekStart - EPS) {
+        const behind = weekStart - actualRaw;
+        paceLine = `<span class="pace-state">${fmtNum(behind)}${unitText} behind schedule</span>`;
+      } else if (actualRaw > weekEnd + EPS) {
+        const ahead = actualRaw - weekEnd;
+        paceLine = `<span class="pace-state">${fmtNum(ahead)}${unitText} ahead of schedule</span>`;
+      } else {
+        paceLine = `<span class="pace-state">on schedule this week</span>`;
+      }
+    }
+
+    // Warning condition: not enough remaining capacity to finish the goal at current pace
+    if (hasPace && remainingCapacity < remainder) {
+      summaryWarn = true;
+    }
+
+    summaryHTML = `
+      <div class="summary${summaryWarn ? ' warn' : ''}">
+        Target: <span class="num">${fmtNum(goalRaw)}${unitText}</span>
+        · Remainder: <span class="num">${fmtNum(remainder)}${unitText}</span>
+        ${paceLine}
+      </div>`;
+  } else if (hasPace) {
+    // Fallback: keep the original total-capacity line if no goal entered
+    summaryHTML = `<div class="en-date">${fmtNum((weeksSinceCeil + weeksUntil) * multRaw)}${unitLabel ? ' ' + unitLabel : ''} total over ${weeksSinceCeil + weeksUntil} weeks at this pace</div>`;
+  }
+
+  // Progress bar: actual / goal as a percentage. The fill color reflects
+  // whether actual is inside this week's expected band (on schedule),
+  // below it (behind), or above it (ahead). Requires a multiplier to be set;
+  // without one, the bar stays neutral.
+  let progressPct = null;
+  let progressState = '';  // 'ahead' | 'behind' | ''
+  if (hasGoal && hasActual) {
+    progressPct = Math.max(0, Math.min(100, (actualRaw / goalRaw) * 100));
+    if (hasPace) {
+      const weekStart = weeksSince * multRaw;
+      const weekEnd = weeksSinceCeil * multRaw;
+      const EPS = 1e-6;
+      if (actualRaw < weekStart - EPS) progressState = 'behind';
+      else if (actualRaw > weekEnd + EPS) progressState = 'ahead';
+      // else: inside the band → stays neutral (no class)
+    }
+  }
+
+  // Position of expected completion date along the cycle, as a percentage.
+  // Cap visually at 100% but track whether it's actually past the deadline.
+  let expectedMarkerPct = null;
+  let expectedMarkerOff = false;  // true → expected is beyond the cycle end
+  if (expectedDate) {
+    const expElapsed = expectedDate - prevG;
+    const totalRange = nextG - prevG;
+    if (totalRange > 0) {
+      const raw = (expElapsed / totalRange) * 100;
+      expectedMarkerOff = raw > 100;
+      expectedMarkerPct = Math.max(0, Math.min(100, raw));
+    }
+  }
+
+  out.innerHTML = `
+    <div class="result-grid">
+      <div class="anchor">
+        <div class="label">${(hasPace || hasGoal) ? 'Target date' : 'Selected date'}</div>
+        <div class="he-date">${headline}</div>
+        ${summaryHTML}
+      </div>
+
+      <div class="side past">
+        <div class="tag">Previous occurrence</div>
+        <div class="he-mini">${prev.renderGematriya()}</div>
+        <div class="en-mini">${fmtGreg(prevG)}</div>
+        <div class="weeks-num">${weeksSince}</div>
+        <div class="weeks-label">weeks since</div>
+        <div class="weeks-detail">${daysSincePrev} days · ${weeksSince}w ${daysExtraSince}d</div>
+        ${pacePastBlock}
+      </div>
+
+      <div class="side future">
+        <div class="tag">Next occurrence</div>
+        <div class="he-mini">${next.renderGematriya()}</div>
+        <div class="en-mini">${fmtGreg(nextG)}</div>
+        <div class="weeks-num">${weeksUntil}</div>
+        <div class="weeks-label">weeks until</div>
+        <div class="weeks-detail">${daysUntilNext} days · ${weeksUntil}w ${daysExtraUntil}d</div>
+        ${paceFutureBlock}
+      </div>
+
+      <div class="arc">
+        <div class="arc-meta">
+          <span>${prev.renderGematriya()}</span>
+          <span>${pct.toFixed(1)}%</span>
+          <span>${next.renderGematriya()}</span>
+        </div>
+        <div class="arc-bar">
+          <div class="arc-row time">
+            <div class="arc-fill" style="width:${pct}%"></div>
+          </div>
+          ${progressPct !== null ? `
+          <div class="arc-row progress-row">
+            <div class="arc-fill progress ${progressState}" style="width:${progressPct}%"></div>
+          </div>` : `
+          <div class="arc-row progress-row" style="opacity:0.4">
+            <div class="arc-fill progress" style="width:0%; background: var(--paper-deep)"></div>
+          </div>`}
+          <div class="arc-marker" style="left:${pct}%"></div>
+          ${expectedMarkerPct !== null ? `
+            <div class="arc-marker expected${expectedMarkerOff ? ' off' : ''}" style="left:${expectedMarkerPct}%"></div>
+          ` : ''}
+        </div>
+        ${progressPct !== null ? `
+          <div class="arc-legend">
+            <span><span class="swatch time"></span>Time elapsed</span>
+            <span><span class="swatch progress ${progressState}"></span>${progressState === 'ahead' ? 'Ahead of schedule' : progressState === 'behind' ? 'Behind schedule' : 'On schedule'}</span>
+            ${expectedMarkerPct !== null ? `<span><span class="swatch expected"></span>Expected${expectedMarkerOff ? ' (past end)' : ''}</span>` : ''}
+          </div>` : ''}
+      </div>
+    </div>
+  `;
+
+  saveCurrent();
+
+  // Update the goal context shown next to the Actual input
+  const goalContextValue = document.getElementById('goalContextValue');
+  if (hasGoal) {
+    const unitText = unitLabel ? ' ' + unitLabel : '';
+    goalContextValue.textContent = fmtNum(goalRaw) + unitText;
+    goalContextValue.classList.remove('empty');
+  } else {
+    goalContextValue.textContent = 'no goal set';
+    goalContextValue.classList.add('empty');
+  }
+}
+
+dayEl.addEventListener('change', render);
+monthEl.addEventListener('change', render);
+multiplierEl.addEventListener('input', render);
+unitEl.addEventListener('input', render);
+goalEl.addEventListener('input', render);
+actualEl.addEventListener('input', render);
+render();
+
+// Settings modal open/close
+const settingsModal = document.getElementById('settingsModal');
+const settingsBtn = document.getElementById('settingsBtn');
+const settingsClose = document.getElementById('settingsClose');
+const settingsDone = document.getElementById('settingsDone');
+
+function openSettings() {
+  settingsModal.classList.add('show');
+  settingsModal.setAttribute('aria-hidden', 'false');
+  document.body.style.overflow = 'hidden';
+}
+function closeSettings() {
+  settingsModal.classList.remove('show');
+  settingsModal.setAttribute('aria-hidden', 'true');
+  document.body.style.overflow = '';
+}
+
+settingsBtn.addEventListener('click', openSettings);
+settingsClose.addEventListener('click', closeSettings);
+settingsDone.addEventListener('click', closeSettings);
+// Tap backdrop (but not the modal itself) to close
+settingsModal.addEventListener('click', (e) => {
+  if (e.target === settingsModal) closeSettings();
+});
+// Esc to close on desktop
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && settingsModal.classList.contains('show')) closeSettings();
+});
+
+// PWA: register service worker
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed:', err));
+  });
+}
+
+// PWA: install prompt
+let deferredPrompt;
+const banner = document.getElementById('installBanner');
+const installBtn = document.getElementById('installBtn');
+const dismissBtn = document.getElementById('dismissBtn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!localStorage.getItem('install-dismissed')) {
+    banner.classList.add('show');
+  }
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  banner.classList.remove('show');
+});
+
+dismissBtn.addEventListener('click', () => {
+  banner.classList.remove('show');
+  localStorage.setItem('install-dismissed', '1');
+});
+</script>
+</body>
+</html>
