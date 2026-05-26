@@ -2,7 +2,7 @@
 
 A simple Progressive Web App for tracking long-term learning schedules anchored to a Hebrew calendar date — for example, a yearly cycle of daf yomi, mishnayos, or any goal you want to finish by a specific date in the Jewish year.
 
-Live demo: _[add your URL here]_
+Live demo: https://edsuna.github.io/learning_tracker/
 
 ## Features
 
@@ -21,21 +21,31 @@ Live demo: _[add your URL here]_
 - `sw.js` — service worker for offline caching
 - `icon-192.png` / `icon-512.png` — app icons
 
-## Hosting
-
-Drop all five files into the root of any static host:
-
-- **GitHub Pages** — enable Pages on the repo, point it at the main branch root.
-- **Netlify Drop** — drag the folder onto [app.netlify.com/drop](https://app.netlify.com/drop).
-- **Cloudflare Pages**, **Vercel**, or any other static host.
-
 HTTPS is required for the PWA "Install app" prompt to appear in Chrome.
 
 ## Installing on Android
 
-1. Open the hosted URL in Chrome.
+1. Open the hosted URL in **Chrome**.
 2. Tap the ⋮ menu → **Install app** (or **Add to Home screen**).
 3. The app launches in its own window with no browser chrome.
+
+After installation, future updates push automatically — Chrome will fetch the latest `index.html` on each launch.
+
+## Installing on iPhone / iPad
+
+iOS supports PWAs, but installation works differently from Android:
+
+1. Open the hosted URL in **Safari** (this is required — Chrome and other browsers on iOS can't install PWAs).
+2. Tap the **Share** button (square with up-arrow) at the bottom of the screen.
+3. Scroll down in the share sheet and tap **Add to Home Screen**.
+4. Confirm the name and tap **Add** in the top right.
+
+A few iOS-specific notes:
+
+- **Safari only.** Chrome and Firefox on iOS use Apple's WebKit engine but don't expose the install option. The "Add to Home Screen" path is the only way to get a true standalone app.
+- **No automatic install prompt.** iOS deliberately doesn't trigger the in-app install banner — users have to go through the share sheet.
+- **Offline caching is more aggressive about eviction.** If you don't open the app for several weeks, the cache may be purged. The next launch will need internet, then re-cache.
+- **Updating the installed app.** If the app feels stuck on an old version after you push changes, the cleanest fix is to remove the home-screen icon (long-press → Remove App → Remove from Home Screen) and re-add it via Safari.
 
 ## Updating
 
